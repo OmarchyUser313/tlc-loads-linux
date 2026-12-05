@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TLC Loads
+Comment=Read-only TLC Loads board
+Exec=tlc-loads
+Icon=tlc-loads
+Terminal=false
+Categories=Utility;
+StartupWMClass=tlc-loads
