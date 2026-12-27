@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "components"
+import "components/map_highlight.js" as MapHighlight
 
 ApplicationWindow {
     id: root
@@ -14,8 +15,66 @@ ApplicationWindow {
     color: theme.background
 
     property var selectedLoad: null
+    property var hoveredLoad: null
+    property var activeChainLegs: {
+        var target = root.selectedLoad || root.hoveredLoad
+        var allCount = backend.allCount
+        return root.chainLegsFor(target)
+    }
     property bool showMap: false
     property string viewMode: "Cards"
+
+    Shortcut {
+        sequence: "Esc"
+        onActivated: root.selectLoad(null, false)
+    }
+
+    function chainLegsFor(load) {
+        if (!load) return []
+        var matches = backend.backhaulsQuery(load.dest || "", load.origin || "", 300,
+                                             "", Number(load.id))
+        return MapHighlight.chainFromMatches(load, matches, 3)
+    }
+    function isChainedLoad(id) {
+        var ids = MapHighlight.chainIds(root.activeChainLegs)
+        for (var i = 0; i < ids.length; i++) {
+            if (Number(ids[i]) === Number(id)) return true
+        }
+        return false
+    }
+    function selectLoad(load, focusMap) {
+        root.selectedLoad = load
+        if (!load) {
+            root.hoveredLoad = null
+            return
+        }
+        root.hoveredLoad = null
+        var index = MapHighlight.findLoadIndex(backend.visible, load.id)
+        if (index >= 0) {
+            if (root.viewMode === "Cards" && loadList)
+                loadList.positionViewAtIndex(index, ListView.Contain)
+            else if (root.viewMode === "Table" && loadTable)
+                loadTable.scrollToLoad(load.id)
+        }
+        if (focusMap) {
+            if (root.viewMode === "Map" && mapBoardView)
+                mapBoardView.focusLoad(load)
+            else if (root.showMap && miniMap)
+                miniMap.focusLoad(load)
+        }
+    }
+    function hoverLoad(load) {
+        root.hoveredLoad = load
+        if (load && root.viewMode !== "Map") {
+            var index = MapHighlight.findLoadIndex(backend.visible, load.id)
+            if (index >= 0) {
+                if (root.viewMode === "Cards" && loadList)
+                    loadList.positionViewAtIndex(index, ListView.Contain)
+                else if (root.viewMode === "Table" && loadTable)
+                    loadTable.scrollToLoad(load.id)
+            }
+        }
+    }
 
     Connections {
         target: backend
@@ -466,23 +525,28 @@ ApplicationWindow {
                 Text {
                     Layout.fillWidth: true
                     visible: root.showMap
-                    text: "Tap a pin to open the load; tap a state to filter that state. No external tiles."
+                    text: "Wheel to zoom · drag to pan · click a pin/route · hover cards or pins to link. No external tiles."
                     color: theme.muted
                     font.pixelSize: 11
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
                 }
                 SchematicMap {
+                    id: miniMap
                     Layout.fillWidth: true
-                    Layout.preferredHeight: root.showMap ? 230 : 0
-                    Layout.minimumHeight: root.showMap ? 230 : 0
-                    implicitHeight: 230
+                    Layout.preferredHeight: root.showMap ? 250 : 0
+                    Layout.minimumHeight: root.showMap ? 250 : 0
+                    implicitHeight: 250
                     visible: root.showMap
                     loads: backend.visible
                     selectedLoad: root.selectedLoad
+                    hoveredLoad: root.hoveredLoad
+                    chainLegs: root.activeChainLegs
                     originText: backend.originText
                     originRadiusMiles: Number(backend.originRadiusText) || 0
-                    onLoadClicked: (load) => root.selectedLoad = load
+                    onLoadClicked: (load) => root.selectLoad(load, false)
+                    onLoadHovered: (load) => root.hoverLoad(load)
+                    onClearSelectionRequested: root.selectLoad(null, false)
                     onStateClicked: (state) => {
                         backend.setOriginText(state)
                         backend.setOriginRadiusText("")
@@ -492,14 +556,20 @@ ApplicationWindow {
         }
 
         MapBoardView {
+            id: mapBoardView
+            objectName: "mapBoardView"
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.viewMode === "Map"
             loads: backend.visible
             selectedLoad: root.selectedLoad
-            onLoadClicked: (load) => root.selectedLoad = load
+            hoveredLoad: root.hoveredLoad
+            chainLegs: root.activeChainLegs
+            onLoadClicked: (load) => root.selectLoad(load, false)
+            onLoadHovered: (load) => root.hoverLoad(load)
+            onClearSelection: root.selectLoad(null, false)
             onOpenFullDetails: (load) => {
-                root.selectedLoad = load
+                root.selectLoad(load, false)
                 root.viewMode = "Cards"
             }
         }
@@ -511,11 +581,15 @@ ApplicationWindow {
             visible: root.viewMode !== "Map"
 
             LoadTable {
+                id: loadTable
                 Layout.preferredWidth: 600
                 Layout.fillHeight: true
                 visible: root.viewMode === "Table"
                 loads: backend.visible
-                onLoadClicked: (load) => root.selectedLoad = load
+                selectedId: root.selectedLoad ? Number(root.selectedLoad.id) : -1
+                hoveredId: root.hoveredLoad ? Number(root.hoveredLoad.id) : -1
+                onLoadClicked: (load) => root.selectLoad(load, true)
+                onLoadHovered: (load, entered) => root.hoverLoad(entered ? load : null)
             }
 
             ListView {
@@ -531,7 +605,11 @@ ApplicationWindow {
                 delegate: LoadCard {
                     width: loadList.width
                     load: modelData
-                    onClicked: root.selectedLoad = modelData
+                    selected: root.selectedLoad !== null && Number(root.selectedLoad.id) === Number(modelData.id)
+                    hovered: root.hoveredLoad !== null && Number(root.hoveredLoad.id) === Number(modelData.id)
+                    chained: root.isChainedLoad(modelData.id)
+                    onClicked: root.selectLoad(modelData, true)
+                    onCardHovered: (load, entered) => root.hoverLoad(entered ? load : null)
                 }
 
                 Text {
@@ -562,7 +640,7 @@ ApplicationWindow {
                     DetailPane {
                         width: parent.width
                         load: root.selectedLoad
-                        onOpenLoad: (nextLoad) => root.selectedLoad = nextLoad
+                        onOpenLoad: (nextLoad) => root.selectLoad(nextLoad, false)
                     }
                 }
             }

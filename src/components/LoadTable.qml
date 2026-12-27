@@ -5,8 +5,20 @@ import QtQuick.Layouts
 Item {
     id: root
     property var loads: []
+    property int selectedId: -1
+    property int hoveredId: -1
     signal loadClicked(var load)
+    signal loadHovered(var load, bool entered)
     implicitHeight: 400
+
+    function scrollToLoad(id) {
+        for (var i = 0; i < root.loads.length; i++) {
+            if (Number(root.loads[i].id) === Number(id)) {
+                tableList.positionViewAtIndex(i, ListView.Contain)
+                return
+            }
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -41,9 +53,11 @@ Item {
             delegate: Rectangle {
                 width: tableList.width
                 height: 38
-                color: tableMouse.containsMouse ? theme.surfaceAlt : "transparent"
-                border.color: theme.border
-                border.width: 1
+                readonly property bool rowSelected: root.selectedId >= 0 && Number(modelData.id) === Number(root.selectedId)
+                readonly property bool rowHovered: root.hoveredId >= 0 && Number(modelData.id) === Number(root.hoveredId)
+                color: (rowSelected || rowHovered || tableMouse.containsMouse) ? theme.surfaceAlt : "transparent"
+                border.color: rowSelected ? theme.accent : theme.border
+                border.width: rowSelected ? 2 : 1
 
                 RowLayout {
                     anchors.fill: parent
@@ -98,6 +112,8 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.loadClicked(modelData)
+                    onEntered: root.loadHovered(modelData, true)
+                    onExited: root.loadHovered(modelData, false)
                 }
             }
 

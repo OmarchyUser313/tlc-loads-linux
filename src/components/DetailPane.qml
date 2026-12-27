@@ -329,6 +329,7 @@ ColumnLayout {
                 Layout.minimumHeight: pane.routePoints.length >= 2 ? 160 : 0
                 implicitHeight: 160
                 points: pane.routePoints
+                fallback: pane.activeRoute.mode === "fallback_estimate"
             }
                         Text {
                 Layout.fillWidth: true

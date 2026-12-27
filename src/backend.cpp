@@ -662,7 +662,7 @@ void Backend::requestRoute(int id) {
 
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.1"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.2"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -748,7 +748,7 @@ void Backend::requestRates(int id) {
 
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.1"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.2"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -1368,7 +1368,7 @@ void Backend::refresh() {
     }
     QNetworkRequest request(postsUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.1"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.2"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -1405,7 +1405,7 @@ void Backend::fetchConfig() {
     }
     QNetworkRequest request(configUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.1"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.2"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(10000);
     QNetworkReply *reply = m_network.get(request);

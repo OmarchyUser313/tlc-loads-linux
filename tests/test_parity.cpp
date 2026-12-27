@@ -239,8 +239,10 @@ private slots:
         QList<int> reloaded;
         QVERIFY(store.load(reloaded));
         QCOMPARE(reloaded, ids);
+#ifndef Q_OS_WIN
         QVERIFY(hasNoGroupOrOtherPermissions(QFileInfo(store.path())));
         QVERIFY(hasNoGroupOrOtherPermissions(QFileInfo(QFileInfo(store.path()).absolutePath())));
+#endif
     }
 
     void savedStoreRejectsInvalidJsonValuesAndSymlink() {

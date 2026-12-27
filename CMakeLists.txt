@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(TlcLoads VERSION 0.3.1 LANGUAGES CXX)
+project(TlcLoads VERSION 0.3.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -54,6 +54,7 @@ qt_add_resources(tlc-loads "qml"
         src/components/LoadTable.qml
         src/components/map_zoom.js
         src/components/map_clusters.js
+        src/components/map_highlight.js
         src/components/RouteSchematic.qml
 )
 
@@ -74,6 +75,7 @@ target_link_libraries(tlc-loads PRIVATE
     Qt6::QuickControls2
     Qt6::Network
 )
+target_include_directories(tlc-loads PRIVATE src)
 
 set_target_properties(tlc-loads PROPERTIES OUTPUT_NAME "tlc-loads")
 
@@ -260,6 +262,48 @@ target_link_libraries(tlc-loads-live-probe PRIVATE
 )
 
 
+# Brief 325 offscreen screenshot harness (real Main.qml render with local fixture cache).
+qt_add_executable(tlc-loads-map-screenshots
+    tests/map_screenshots.cpp
+    src/backend.cpp
+    src/theme.cpp
+    src/load_share.cpp
+    src/saved_store.cpp
+    src/backhaul.cpp
+    src/cost_model.cpp
+    src/contact_intent.cpp
+    ${TLC_STORAGE_SOURCE}
+    src/route.cpp
+    src/safer_lookup.cpp
+    src/approved_links.cpp
+    src/load_filters.cpp
+    src/geo.cpp
+)
+set_target_properties(tlc-loads-map-screenshots PROPERTIES
+    OUTPUT_NAME "tlc-loads-map-screenshots"
+    EXCLUDE_FROM_ALL TRUE
+)
+target_include_directories(tlc-loads-map-screenshots PRIVATE src)
+target_compile_definitions(tlc-loads-map-screenshots PRIVATE
+    TLC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+qt_add_resources(tlc-loads-map-screenshots "geo"
+    PREFIX "/geo"
+    BASE geo
+    FILES
+        geo/cities.json
+        geo/state-geom.json
+        geo/NOTICE-GEO.txt
+)
+target_link_libraries(tlc-loads-map-screenshots PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+)
+
 # LX-1 pure A6/A8/A9 contract tests (no network, no Backend instance).
 qt_add_executable(tlc-loads-lx1-tests
     tests/test_lx1.cpp
@@ -314,6 +358,12 @@ if(NODE_EXECUTABLE)
         COMMAND ${NODE_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_map_clusters.js
             ${CMAKE_CURRENT_SOURCE_DIR}/src/components/map_clusters.js)
+    add_test(NAME tlc-loads-map-parity
+        COMMAND ${NODE_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_map_parity.js
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/components/map_zoom.js
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/components/map_clusters.js
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/components/map_highlight.js)
 endif()
 
 if(WIN32)

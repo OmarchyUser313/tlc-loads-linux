@@ -98,7 +98,7 @@ On a Windows host with Qt 6.5+ MSVC 2022 x64, CMake 3.21+, and PowerShell:
 
 This configures/builds Release, runs CTest, runs `windeployqt --release --qmldir
 src --compiler-runtime`, requires `tls\qschannelbackend.dll`, and produces
-`dist\tlc-loads-windows-x64-0.3.1-unsigned.zip` plus `dist\SHA256SUMS.txt`.
+`dist\tlc-loads-windows-x64-0.3.2-unsigned.zip` plus `dist\SHA256SUMS.txt`.
 The build is unsigned; SmartScreen will warn. Verify hashes before running.
 CI equivalent: `.github/workflows/windows-portable-zip.yml` on a hosted
 `windows-latest` runner, triggered manually or by `windows-*` branches/tags.
