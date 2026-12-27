@@ -108,6 +108,9 @@ void Backend::clearServerData()
     m_factoringUrl.clear();
     m_expressPayoutEnabled = false;
     m_escrowIsLive = false;
+    m_escrowReady = false;
+    m_turnstileRequired = true;
+    m_challengeUrl = QStringLiteral("/app/challenge");
     m_routeCache.clear();
     m_ratesCache.clear();
     m_routeResult.clear();
@@ -306,14 +309,13 @@ int Backend::ratedCount() const {
 
 QString Backend::approvalDisclaimer() const {
     return QStringLiteral(
-        "Trackwell Logistics is a dispatch agency, not a broker. "
-        "Rates and loads are subject to confirmation; the dispatch desk approves every load, "
-        "and C.H. Robinson loads follow a separate approval route.");
+        "Trackwell Logistics is an independent US freight dispatch agency. "
+        "Rates and loads are subject to confirmation.");
 }
 
 QString Backend::escrowDisclaimer() const {
     return QStringLiteral(
-        "Escrow is not live — that section is a demonstration of how it would work.");
+        "Escrow is not live on this board; Net-30 USD settles directly between poster and carrier.");
 }
 
 QVariantList Backend::savedIds() const {
@@ -662,7 +664,7 @@ void Backend::requestRoute(int id) {
 
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.2"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.0"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -748,7 +750,7 @@ void Backend::requestRates(int id) {
 
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.2"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.0"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -1368,7 +1370,7 @@ void Backend::refresh() {
     }
     QNetworkRequest request(postsUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.2"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.0"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -1396,6 +1398,9 @@ void Backend::fetchConfig() {
         m_factoringUrl.clear();
         m_expressPayoutEnabled = false;
         m_escrowIsLive = false;
+        m_escrowReady = false;
+        m_turnstileRequired = true;
+        m_challengeUrl = QStringLiteral("/app/challenge");
         m_serverTestState = m_testingServer ? QStringLiteral("failed") : m_serverTestState;
         m_testingServer = false;
         emit configLoadedChanged();
@@ -1405,7 +1410,7 @@ void Backend::fetchConfig() {
     }
     QNetworkRequest request(configUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.2"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.0"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(10000);
     QNetworkReply *reply = m_network.get(request);
@@ -1425,6 +1430,9 @@ void Backend::fetchConfig() {
         QString factoring;
         bool express = false;
         bool escrowLive = false;
+        bool escrowReady = false;
+        bool turnstileRequired = true;
+        QString challengeUrl = QStringLiteral("/app/challenge");
         if (reply->error() == QNetworkReply::NoError
             && !reply->property("tlcTooLarge").toBool()
             && !contentLengthTooLarge(
@@ -1445,6 +1453,19 @@ void Backend::fetchConfig() {
                         && object.value(QStringLiteral("escrowLive")).toBool()
                         && object.value(QStringLiteral("escrowMock")).isBool()
                         && !object.value(QStringLiteral("escrowMock")).toBool();
+                    escrowReady = object.value(QStringLiteral("escrowReady")).isBool()
+                        && object.value(QStringLiteral("escrowReady")).toBool();
+                    turnstileRequired = object.value(QStringLiteral("turnstileRequired")).isBool()
+                        ? object.value(QStringLiteral("turnstileRequired")).toBool() : true;
+                    const QString configuredChallenge = object.value(QStringLiteral("challengeUrl")).toString();
+                    if (configuredChallenge.startsWith(QLatin1Char('/'))
+                        && !configuredChallenge.startsWith(QLatin1String("//"))
+                        && !configuredChallenge.contains(QLatin1String(".."))
+                        && !configuredChallenge.contains(QLatin1Char('?'))
+                        && !configuredChallenge.contains(QLatin1Char('#'))
+                        && configuredChallenge.size() <= 256) {
+                        challengeUrl = configuredChallenge;
+                    }
                 }
             }
         }
@@ -1452,6 +1473,9 @@ void Backend::fetchConfig() {
         m_factoringUrl = ok ? factoring : QString();
         m_expressPayoutEnabled = ok && express;
         m_escrowIsLive = ok && escrowLive;
+        m_escrowReady = ok && escrowReady;
+        m_turnstileRequired = ok ? turnstileRequired : true;
+        m_challengeUrl = ok ? challengeUrl : QStringLiteral("/app/challenge");
         if (m_testingServer) {
             m_serverTestState = ok ? QStringLiteral("ok") : QStringLiteral("failed");
             m_testingServer = false;

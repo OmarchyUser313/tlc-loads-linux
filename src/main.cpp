@@ -1,5 +1,6 @@
 #include "backend.h"
 #include "theme.h"
+#include "api_client.h"
 
 #include <QCommandLineParser>
 #include <QGuiApplication>
@@ -7,6 +8,8 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QTimer>
+#include <QQmlError>
+#include <cstdio>
 #include <QUrl>
 
 int main(int argc, char *argv[]) {
@@ -17,7 +20,7 @@ int main(int argc, char *argv[]) {
 #else
     QCoreApplication::setApplicationName(QStringLiteral("tlc-loads-linux"));
 #endif
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.2"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.4.0"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("TLC Loads"));
     QGuiApplication::setDesktopFileName(QStringLiteral("tlc-loads"));
     // Keep control metrics identical across Windows/Linux; the native Windows
@@ -26,7 +29,7 @@ int main(int argc, char *argv[]) {
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Read-only TLC Loads desktop board"));
+        QStringLiteral("TLC Loads desktop board"));
     parser.addHelpOption();
     const QCommandLineOption selfCheck(
         QStringLiteral("self-check"),
@@ -37,10 +40,18 @@ int main(int argc, char *argv[]) {
 
     Backend backend;
     Theme theme;
+    ApiClient api;
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("api"), &api);
+    QObject::connect(&engine, &QQmlApplicationEngine::warnings,
+                     [](const QList<QQmlError> &warnings) {
+        for (const QQmlError &warning : warnings) {
+            std::fprintf(stderr, "QML_WARNING %s\n", qPrintable(warning.toString()));
+        }
+    });
     engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     if (engine.rootObjects().isEmpty()) {
         return 2;
@@ -50,6 +61,7 @@ int main(int argc, char *argv[]) {
         QTimer::singleShot(250, &app, &QCoreApplication::quit);
     } else {
         backend.refresh();
+        api.loadConfig();
     }
     return app.exec();
 }

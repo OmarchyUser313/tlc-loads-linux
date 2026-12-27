@@ -4,7 +4,7 @@
 #include <QString>
 
 /**
- * Plain factual load summary. No company, contact, notes, or rate promise.
+ * Plain factual load summary. No company, contact, notes, or rate claim.
  * Mirrors the Android v0.2.2 LoadShare formatter.
  */
 class LoadShare final {

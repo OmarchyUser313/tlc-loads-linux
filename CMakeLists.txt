@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(TlcLoads VERSION 0.3.2 LANGUAGES CXX)
+project(TlcLoads VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,8 @@ endif()
 qt_add_executable(tlc-loads
     src/main.cpp
     src/backend.cpp
+    src/api_client.cpp
+    src/challenge_server.cpp
     src/theme.cpp
     src/load_share.cpp
     src/saved_store.cpp
@@ -56,6 +58,8 @@ qt_add_resources(tlc-loads "qml"
         src/components/map_clusters.js
         src/components/map_highlight.js
         src/components/RouteSchematic.qml
+        src/components/PostLoadDialog.qml
+        src/components/BookLoadDialog.qml
 )
 
 qt_add_resources(tlc-loads "geo"
@@ -266,6 +270,8 @@ target_link_libraries(tlc-loads-live-probe PRIVATE
 qt_add_executable(tlc-loads-map-screenshots
     tests/map_screenshots.cpp
     src/backend.cpp
+    src/api_client.cpp
+    src/challenge_server.cpp
     src/theme.cpp
     src/load_share.cpp
     src/saved_store.cpp
@@ -329,7 +335,68 @@ target_link_libraries(tlc-loads-lx1-tests PRIVATE
     Qt6::Test
 )
 
+# Brief 326 offline write + challenge test suite (loopback only, 0 live POSTs).
+qt_add_executable(tlc-loads-write-tests
+    tests/test_write_client.cpp
+    src/api_client.cpp
+    src/challenge_server.cpp
+)
+target_include_directories(tlc-loads-write-tests PRIVATE src)
+set_target_properties(tlc-loads-write-tests PROPERTIES OUTPUT_NAME "tlc-loads-write-tests")
+target_compile_definitions(tlc-loads-write-tests PRIVATE TLC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(tlc-loads-write-tests PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::Test
+)
+
+# Brief 326 offscreen write-dialog screenshot harness (1440x920 local fixture).
+qt_add_executable(tlc-loads-write-screenshots
+    tests/write_screenshots.cpp
+    src/backend.cpp
+    src/api_client.cpp
+    src/challenge_server.cpp
+    src/theme.cpp
+    src/load_share.cpp
+    src/saved_store.cpp
+    src/backhaul.cpp
+    src/cost_model.cpp
+    src/contact_intent.cpp
+    ${TLC_STORAGE_SOURCE}
+    src/route.cpp
+    src/safer_lookup.cpp
+    src/approved_links.cpp
+    src/load_filters.cpp
+    src/geo.cpp
+)
+set_target_properties(tlc-loads-write-screenshots PROPERTIES
+    OUTPUT_NAME "tlc-loads-write-screenshots"
+    EXCLUDE_FROM_ALL TRUE
+)
+target_include_directories(tlc-loads-write-screenshots PRIVATE src)
+target_compile_definitions(tlc-loads-write-screenshots PRIVATE
+    TLC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+qt_add_resources(tlc-loads-write-screenshots "geo"
+    PREFIX "/geo"
+    BASE geo
+    FILES
+        geo/cities.json
+        geo/state-geom.json
+        geo/NOTICE-GEO.txt
+)
+target_link_libraries(tlc-loads-write-screenshots PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+)
+
 enable_testing()
+add_test(NAME tlc-loads-writes COMMAND tlc-loads-write-tests)
 add_test(NAME tlc-loads-core COMMAND tlc-loads-tests)
 add_test(NAME tlc-loads-parity COMMAND tlc-loads-parity-tests)
 add_test(NAME tlc-loads-lx1 COMMAND tlc-loads-lx1-tests)
@@ -348,6 +415,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME tlc-loads-lx1-outbound
         COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_lx1_outbound.py)
+    add_test(NAME tlc-loads-write-guard
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_write_guard.py)
 endif()
 if(NODE_EXECUTABLE)
     add_test(NAME tlc-loads-map-zoom

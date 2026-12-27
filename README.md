@@ -1,8 +1,16 @@
 # TLC Loads — native desktop board
 
-Read-only Qt Quick 6 desktop client for the public TLC Loads board. One CMake
+Native Qt Quick 6 desktop client for the public TLC Loads board. One CMake
 project builds Linux and Windows from the same QML/GEO/code; only storage and
 theme adapters differ by platform.
+
+Version 0.4.0 adds Post a Load and Request dispatch. Writes use the native
+`QNetworkAccessManager` with no embedded browser engine, no cookies, and no
+auth tokens. The one-time Turnstile challenge runs through a loopback-only
+`QTcpServer` on `127.0.0.1` at `/turnstile` and opens `challengeUrl` in the
+system browser. Escrow stays off (`escrowReady:false`); no card or wallet is
+needed in the app. Every dispatched load still needs dispatch-desk approval
+and rate confirmation; C.H. Robinson loads follow a separate approval route.
 
 ## Build
 
@@ -23,7 +31,7 @@ QT_QPA_PLATFORM=offscreen ./build/tlc-loads --self-check
   finite-only `Canvas` map, OSM attribution. Toll copy never shows a dollar
   cost. Route labels use the approved route wording.
 - Rate Check shows observed-lane counts/median/range and the API disclaimer;
-  it is not a rate guarantee.
+  it is not a quoted rate.
 - SAFER/FMCSA opens an allowlisted `https://safer.fmcsa.dot.gov` query only;
   no scraping or API call. DOT, then MC, then sanitized name, then generic
   lookup. Calo factoring opens only the allowlisted
@@ -51,7 +59,12 @@ QT_QPA_PLATFORM=offscreen ./build/tlc-loads --self-check
   `~/.local/state/omarchy/current/theme/colors.toml` with a dark fallback on
   Linux. Windows uses the deterministic dark fallback palette; both use the
   Basic Qt Quick Controls style.
-- No POST, booking, message, call, email, account, signing, or telemetry.
+- Write endpoints are allowlisted in `src/api_client.cpp`: `POST /api/posts`,
+  `POST /api/dispatch-requests`, `GET /api/dispatch-requests/<positive-int>`
+  with `x-request-token`, and `GET /api/config`. `terms` is always `net30`.
+  Wallet, escrow, agent, admin, and third-party endpoints are refused
+  before any request is created; no message, call, email, account, signing, or
+  telemetry.
 - Posted rates are information only. The dispatch desk approves every load;
   C.H. Robinson loads follow a separate approval route.
 
@@ -98,7 +111,7 @@ On a Windows host with Qt 6.5+ MSVC 2022 x64, CMake 3.21+, and PowerShell:
 
 This configures/builds Release, runs CTest, runs `windeployqt --release --qmldir
 src --compiler-runtime`, requires `tls\qschannelbackend.dll`, and produces
-`dist\tlc-loads-windows-x64-0.3.2-unsigned.zip` plus `dist\SHA256SUMS.txt`.
+`dist\tlc-loads-windows-x64-0.4.0-unsigned.zip` plus `dist\SHA256SUMS.txt`.
 The build is unsigned; SmartScreen will warn. Verify hashes before running.
 CI equivalent: `.github/workflows/windows-portable-zip.yml` on a hosted
 `windows-latest` runner, triggered manually or by `windows-*` branches/tags.
@@ -109,7 +122,7 @@ windeployqt, D3D11/software RHI, and SmartScreen behavior are NOT VERIFIED here.
 ## Support
 
 Built in public. The build log is a six-minute podcast: https://tlcloads.com/podcast/
-Send sats directly: https://tlcloads.com/podcast/#send-sats — tips/boosts only, not a freight payment, dispatch fee, or escrow.
+Send sats directly: https://tlcloads.com/podcast/#send-sats — tips/boosts only, not a dispatch fee or escrow.
 Lightning Address: podcast@tlcloads.com
 Lightning node (keysend): 0229bdcd00af49f5f8467fb16f5cd1c85c2cd50a3913744e7f17fb5d3834a167ca
 The show's Podcasting 2.0 value block splits to the same node, so a boost is the tip jar.

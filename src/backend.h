@@ -70,6 +70,9 @@ class Backend final : public QObject {
     Q_PROPERTY(QString factoringUrl READ factoringUrl NOTIFY configChanged)
     Q_PROPERTY(bool expressPayoutEnabled READ expressPayoutEnabled NOTIFY configChanged)
     Q_PROPERTY(bool escrowIsLive READ escrowIsLive NOTIFY configChanged)
+    Q_PROPERTY(bool escrowReady READ escrowReady NOTIFY configChanged)
+    Q_PROPERTY(bool turnstileRequired READ turnstileRequired NOTIFY configChanged)
+    Q_PROPERTY(QString challengeUrl READ challengeUrl NOTIFY configChanged)
     Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY serverChanged)
     Q_PROPERTY(QString serverError READ serverError NOTIFY serverChanged)
     Q_PROPERTY(QString serverTestState READ serverTestState NOTIFY serverChanged)
@@ -136,6 +139,9 @@ public:
     QString factoringUrl() const { return m_factoringUrl; }
     bool expressPayoutEnabled() const { return m_expressPayoutEnabled; }
     bool escrowIsLive() const { return m_escrowIsLive; }
+    bool escrowReady() const { return m_escrowReady; }
+    bool turnstileRequired() const { return m_turnstileRequired; }
+    QString challengeUrl() const { return m_challengeUrl; }
     QString serverUrl() const { return m_serverUrl; }
     QString serverError() const { return m_serverError; }
     QString serverTestState() const { return m_serverTestState; }
@@ -348,6 +354,9 @@ private:
     QString m_factoringUrl;
     bool m_expressPayoutEnabled = false;
     bool m_escrowIsLive = false;
+    bool m_escrowReady = false;
+    bool m_turnstileRequired = true;
+    QString m_challengeUrl = QStringLiteral("/app/challenge");
     QString m_serverUrl;
     QString m_serverError;
     QString m_serverTestState = QStringLiteral("idle");

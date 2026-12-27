@@ -1,5 +1,6 @@
 #include "backend.h"
 #include "theme.h"
+#include "api_client.h"
 
 #include <QColor>
 #include <QCoreApplication>
@@ -165,7 +166,7 @@ int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("Trackwell"));
     QCoreApplication::setApplicationName(QStringLiteral("tlc-loads-linux-screenshots"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.2"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.4.0"));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 
     const QString outputDir = argc > 1 ? QString::fromLocal8Bit(argv[1])
@@ -210,9 +211,12 @@ int main(int argc, char **argv) {
     std::printf("SHOT_FIXTURE count=%d minneapolis_x=%.2f\n", backend.allCount(), probe.value(QStringLiteral("x")).toDouble());
 
     Theme theme;
+    ApiClient api;
+    api.setTestConfig(true, true, QStringLiteral("/app/challenge"));
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
+    engine.rootContext()->setContextProperty(QStringLiteral("api"), &api);
     engine.load(QUrl::fromLocalFile(QStringLiteral(TLC_SOURCE_DIR "/src/Main.qml")));
     if (engine.rootObjects().isEmpty()) {
         std::fprintf(stderr, "SHOT_QML_LOAD_FAILED\n");

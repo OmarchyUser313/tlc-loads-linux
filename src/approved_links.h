@@ -2,7 +2,7 @@
 
 #include <QString>
 
-/** Strict allowlist for the one external payout link. */
+/** Strict allowlist for the one external funding link. */
 namespace ApprovedLinks {
 inline constexpr const char *kFactoringHost = "app.calocapital.io";
 inline constexpr const char *kFactoringFragment = "/funding";

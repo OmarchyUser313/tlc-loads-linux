@@ -19,6 +19,7 @@ ColumnLayout {
     }
     property bool saved: load ? backend.savedIds.indexOf(load.id) >= 0 : false
     signal openLoad(var nextLoad)
+    signal requestDispatchRequested(var load)
     spacing: 10
 
         readonly property var activeRoute: load && backend.routeResult
@@ -115,6 +116,13 @@ ColumnLayout {
         }
     }
 
+    Button {
+        Layout.fillWidth: true
+        visible: !!load && load.status === "open"
+        text: "Request dispatch"
+        onClicked: if (pane.load) pane.requestDispatchRequested(pane.load)
+    }
+
     Text {
         Layout.fillWidth: true
         visible: pane.notice !== ""
@@ -149,7 +157,7 @@ ColumnLayout {
             }
             Text {
                 Layout.fillWidth: true
-                text: "Posted rate is information, not an offer or a promise. Nothing is booked until it is approved and confirmed."
+                text: "Posted rate is information only. Nothing is booked until it is approved and confirmed."
                 color: theme.muted
                 font.pixelSize: 11
                 wrapMode: Text.WordWrap
@@ -464,7 +472,7 @@ ColumnLayout {
     Button {
         Layout.fillWidth: true
         visible: !!load && !!load.net30 && backend.factoringUrl !== ""
-        text: "Payout option · Calo Capital factoring"
+        text: "Factoring option · Calo Capital"
         onClicked: backend.openFactoring()
     }
 

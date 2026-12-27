@@ -26,7 +26,17 @@ ApplicationWindow {
 
     Shortcut {
         sequence: "Esc"
-        onActivated: root.selectLoad(null, false)
+        onActivated: {
+            if (postDialog.opened) { postDialog.close(); return }
+            if (bookDialog.opened) { bookDialog.close(); return }
+            root.selectLoad(null, false)
+        }
+    }
+
+    function openPostDialog() { postDialog.openFresh() }
+    function openDispatchDialog(load) {
+        if (!load || load.status !== "open") return
+        bookDialog.openForLoad(load)
     }
 
     function chainLegsFor(load) {
@@ -103,7 +113,7 @@ ApplicationWindow {
                 font.bold: true
             }
             Text {
-                text: backend.allCount + " open · read-only"
+                text: backend.allCount + " open"
                 color: theme.muted
                 font.pixelSize: 12
             }
@@ -121,6 +131,17 @@ ApplicationWindow {
                 text: "Map"
                 active: root.viewMode === "Map"
                 onClicked: root.viewMode = "Map"
+            }
+            Button {
+                text: "Post a Load"
+                enabled: !backend.offline && backend.configLoaded && api.configLoaded && !api.busy
+                onClicked: root.openPostDialog()
+            }
+            Button {
+                text: "Request dispatch"
+                enabled: root.selectedLoad !== null && root.selectedLoad.status === "open"
+                         && !backend.offline && backend.configLoaded && api.configLoaded && !api.busy
+                onClicked: root.openDispatchDialog(root.selectedLoad)
             }
             Item { Layout.fillWidth: true }
             Text {
@@ -641,6 +662,7 @@ ApplicationWindow {
                         width: parent.width
                         load: root.selectedLoad
                         onOpenLoad: (nextLoad) => root.selectLoad(nextLoad, false)
+                        onRequestDispatchRequested: (load) => root.openDispatchDialog(load)
                     }
                 }
             }
@@ -673,7 +695,18 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                     font.pixelSize: 11
                 }
+                Text {
+                    Layout.fillWidth: true
+                    text: "No card or wallet is needed in this app."
+                    textFormat: Text.PlainText
+                    color: theme.muted
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 11
+                }
             }
         }
     }
+
+    PostLoadDialog { id: postDialog }
+    BookLoadDialog { id: bookDialog }
 }

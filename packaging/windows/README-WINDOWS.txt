@@ -1,6 +1,6 @@
 TLC LOADS — WINDOWS PORTABLE ZIP (UNSIGNED)
 
-Version: 0.3.2
+Version: 0.4.0
 Build: unsigned x64 portable zip
 This is an internal test build. It is not code-signed. Do not distribute it
 publicly. No download page or public link exists.
@@ -15,7 +15,7 @@ WHAT IS IN THE ZIP
 
 VERIFY BEFORE RUNNING
   1. Verify the zip hash from the separate message that delivered the zip:
-       Get-FileHash .\tlc-loads-windows-x64-0.3.2-unsigned.zip -Algorithm SHA256
+       Get-FileHash .\tlc-loads-windows-x64-0.4.0-unsigned.zip -Algorithm SHA256
      It must match the hash in that message.
   2. Extract the zip to a new folder.
   3. Verify the executable against the accompanying manifest:
@@ -47,7 +47,7 @@ NOT VERIFIED BY THE LINUX BUILDER
   mixed-DPI behavior, and this smoke checklist require an actual Windows host.
   Report exact failures; do not assume parity from the Linux build.
 
-Standing business rules unchanged: Trackwell is a dispatch agency, not a
-broker. Loads stay in the carrier's name under the carrier's MC. The dispatch
+Standing business rules unchanged: Trackwell is an independent US freight
+dispatch agency. Loads stay in the carrier's name under the carrier's MC. The dispatch
 desk approves every booked/dispatched load; C.H. Robinson loads follow a separate approval route.
-No rate or load is promised by this test build.
+Rates and loads are subject to confirmation.

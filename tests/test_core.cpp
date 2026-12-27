@@ -219,11 +219,10 @@ private slots:
     void disclaimerIsTheApprovedReadOnlyCopy() {
         const Backend backend;
         QCOMPARE(backend.escrowDisclaimer(),
-                 QStringLiteral("Escrow is not live — that section is a demonstration of how it would work."));
+                 QStringLiteral("Escrow is not live on this board; Net-30 USD settles directly between poster and carrier."));
         QCOMPARE(backend.approvalDisclaimer(),
-                 QStringLiteral("Trackwell Logistics is a dispatch agency, not a broker. "
-                                "Rates and loads are subject to confirmation; the dispatch desk approves every load, "
-                                "and C.H. Robinson loads follow a separate approval route."));
+                 QStringLiteral("Trackwell Logistics is an independent US freight dispatch agency. "
+                                "Rates and loads are subject to confirmation."));
 
         const QString all = backend.escrowDisclaimer() + QLatin1Char('\n')
                           + backend.approvalDisclaimer();
