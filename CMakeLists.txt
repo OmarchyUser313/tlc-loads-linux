@@ -74,6 +74,7 @@ target_link_libraries(tlc-loads PRIVATE
     Qt6::QuickControls2
     Qt6::Network
 )
+target_include_directories(tlc-loads PRIVATE src)
 
 set_target_properties(tlc-loads PROPERTIES OUTPUT_NAME "tlc-loads")
 
