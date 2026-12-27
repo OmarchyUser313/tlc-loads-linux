@@ -23,7 +23,7 @@ Item {
     function rateLine(load) {
         if (!load) return ""
         if (load.rate > 0) return "$" + load.rate + " posted"
-        return load.rateNote || "Rate not shown"
+        return load.rateNote || "Rate not posted"
     }
     function rpmLine(load) {
         if (!load || !(load.rate > 0) || !(load.miles > 0)) return ""

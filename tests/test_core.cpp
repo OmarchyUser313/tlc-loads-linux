@@ -236,12 +236,47 @@ private slots:
     }
 
     void sizeLimitHelpersRejectOversizedResponses() {
-        QCOMPARE(Backend::MaxResponseBytes, qint64(2 * 1024 * 1024));
+        QCOMPARE(Backend::MaxResponseBytes, qint64(8 * 1024 * 1024));
         QVERIFY(!Backend::wouldExceedSizeLimit(0, 0));
         QVERIFY(!Backend::wouldExceedSizeLimit(Backend::MaxResponseBytes - 1, 1));
         QVERIFY(Backend::wouldExceedSizeLimit(Backend::MaxResponseBytes, 1));
         QVERIFY(Backend::contentLengthTooLarge(Backend::MaxResponseBytes + 1));
         QVERIFY(!Backend::contentLengthTooLarge(Backend::MaxResponseBytes));
+    }
+
+    void postsFetchRequestsLimit5000AndParsesLargeFixtures() {
+        // Brief 323: 5,000-row public cap parity; 2,336-row live fixture passes, >5,000 rejects cleanly.
+        QFile source(QStringLiteral(TLC_SOURCE_DIR "/src/backend.cpp"));
+        QVERIFY(source.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString backendSource = QString::fromUtf8(source.readAll());
+        QVERIFY(backendSource.contains(QStringLiteral("serverEndpoint(QStringLiteral(\"/api/posts?limit=5000\"))")));
+        QVERIFY(!backendSource.contains(QStringLiteral("serverEndpoint(QStringLiteral(\"/api/posts\"))")));
+        auto fixture = [](int count) {
+            QJsonArray posts;
+            for (int i = 0; i < count; ++i) {
+                QJsonObject post;
+                post.insert(QStringLiteral("id"), i + 1);
+                post.insert(QStringLiteral("origin"), QStringLiteral("Detroit, MI"));
+                post.insert(QStringLiteral("dest"), QStringLiteral("Nashville, TN"));
+                post.insert(QStringLiteral("equip"), QStringLiteral("Dry Van"));
+                posts.append(post);
+            }
+            QJsonObject root;
+            root.insert(QStringLiteral("ok"), true);
+            root.insert(QStringLiteral("posts"), posts);
+            return QJsonDocument(root).toJson(QJsonDocument::Compact);
+        };
+        QVariantList loads;
+        QString error;
+        QVERIFY2(Backend::parsePosts(fixture(2336), loads, error), qPrintable(error));
+        QCOMPARE(loads.size(), 2336);
+        loads.clear(); error.clear();
+        QVERIFY2(Backend::parsePosts(fixture(5000), loads, error), qPrintable(error));
+        QCOMPARE(loads.size(), 5000);
+        loads.clear(); error.clear();
+        QVERIFY(!Backend::parsePosts(fixture(5001), loads, error));
+        QCOMPARE(error, QStringLiteral("Posts document exceeds load limit"));
+        QVERIFY(loads.isEmpty());
     }
 
     void oversizedCacheIsIgnored() {

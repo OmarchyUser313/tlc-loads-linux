@@ -143,9 +143,34 @@ ApplicationWindow {
                         onClicked: backend.setEquipment("Hotshot")
                     }
                     FilterButton {
+                        text: "Step Deck (" + backend.stepDeckCount + ")"
+                        active: backend.equipment === "Step Deck"
+                        onClicked: backend.setEquipment("Step Deck")
+                    }
+                    FilterButton {
+                        text: "Straight Truck (" + backend.straightTruckCount + ")"
+                        active: backend.equipment === "Straight Truck"
+                        onClicked: backend.setEquipment("Straight Truck")
+                    }
+                    FilterButton {
+                        text: "Cargo Van (" + backend.cargoVanCount + ")"
+                        active: backend.equipment === "Cargo Van"
+                        onClicked: backend.setEquipment("Cargo Van")
+                    }
+                    FilterButton {
+                        text: "Sprinter Van (" + backend.sprinterVanCount + ")"
+                        active: backend.equipment === "Sprinter Van"
+                        onClicked: backend.setEquipment("Sprinter Van")
+                    }
+                    FilterButton {
                         text: "Rated Only (" + backend.ratedCount + ")"
                         active: backend.ratedOnly
                         onClicked: backend.setRatedOnly(!backend.ratedOnly)
+                    }
+                    FilterButton {
+                        text: "Unpriced Only (" + backend.unpricedCount + ")"
+                        active: backend.unpricedOnly
+                        onClicked: backend.setUnpricedOnly(!backend.unpricedOnly)
                     }
                     FilterButton {
                         text: "Saved (" + backend.savedCount + ")"

@@ -23,6 +23,7 @@ struct Options {
     QString pickupWindow = QStringLiteral("All");
     QString sort = QStringLiteral("Newest");
     bool ratedOnly = false;
+    bool unpricedOnly = false;
     int maxLengthFt = 53;
     int maxWeightLbs = 48000;
     std::optional<double> minRpm;

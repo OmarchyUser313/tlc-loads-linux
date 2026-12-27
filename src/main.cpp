@@ -17,7 +17,7 @@ int main(int argc, char *argv[]) {
 #else
     QCoreApplication::setApplicationName(QStringLiteral("tlc-loads-linux"));
 #endif
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.1"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("TLC Loads"));
     QGuiApplication::setDesktopFileName(QStringLiteral("tlc-loads"));
     // Keep control metrics identical across Windows/Linux; the native Windows

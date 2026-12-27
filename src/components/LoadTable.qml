@@ -76,7 +76,7 @@ Item {
                     }
                     Text {
                         Layout.preferredWidth: 78
-                        text: modelData.rate > 0 ? "$" + modelData.rate : (modelData.rateNote || "—")
+                        text: modelData.rate > 0 ? "$" + modelData.rate : (modelData.rateNote || "Rate not posted")
                         color: modelData.rate > 0 ? theme.accent : theme.warning
                         font.pixelSize: 11
                         elide: Text.ElideRight

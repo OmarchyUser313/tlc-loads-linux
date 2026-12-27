@@ -46,7 +46,7 @@ Item {
             spacing: 10
             Text {
                 width: Math.min(implicitWidth, parent.width * 0.7)
-                text: load ? (load.rate > 0 ? "$" + load.rate + " posted" : (load.rateNote || "Rate not shown")) : ""
+                text: load ? (load.rate > 0 ? "$" + load.rate + " posted" : (load.rateNote || "Rate not posted")) : ""
                 color: load && load.rate > 0 ? theme.accent : theme.warning
                 font.pixelSize: 13
                 font.bold: true

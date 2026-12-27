@@ -15,9 +15,9 @@ QT_QPA_PLATFORM=offscreen ./build/tlc-loads --self-check
 
 ## Scope
 
-- `GET /api/posts` and non-fatal `GET /api/config` on the selected server origin.
+- `GET /api/posts?limit=5000` and non-fatal `GET /api/config` on the selected server origin.
 - Read-only `GET /api/route` and `GET /api/rates` for the selected load, with a
-  15-second timeout, a 2 MiB response cap, and a 64-entry / 30-minute in-memory
+  15-second timeout, an 8 MiB response cap, and a 64-entry / 30-minute in-memory
   cache.
 - Route card: miles/time, truck profile, mode/fallback, toll flag and
   finite-only `Canvas` map, OSM attribution. Toll copy never shows a dollar
@@ -37,9 +37,9 @@ QT_QPA_PLATFORM=offscreen ./build/tlc-loads --self-check
   `TLC_CACHE_DIR` overrides the cache directory. Linux uses private `0700`
   directory and `0600` file modes and atomic writes.
 - Search over lane, equipment, company, commodity, truck length, status, and
-  ID; six canonical equipment chips, load-size and pickup-window filters,
+  ID; ten equipment chips matching the web board (all eight live types plus Cargo Van and Sprinter Van), load-size and pickup-window filters,
   max-length/max-weight/min-RPM filters with blank-hidden counts, rated-only,
-  saved, and five stable sorts over the live open-load board.
+  unpriced-only, saved, and five stable sorts over the live open-load board.
 - Saved loads at `$XDG_STATE_HOME/tlc-loads/saved.json` (or
   `~/.local/state/tlc-loads/saved.json`) on Linux; on Windows
   `%LOCALAPPDATA%\Trackwell\tlc-loads\saved.json`. `TLC_STATE_DIR`
@@ -98,7 +98,7 @@ On a Windows host with Qt 6.5+ MSVC 2022 x64, CMake 3.21+, and PowerShell:
 
 This configures/builds Release, runs CTest, runs `windeployqt --release --qmldir
 src --compiler-runtime`, requires `tls\qschannelbackend.dll`, and produces
-`dist\tlc-loads-windows-x64-0.3.0-unsigned.zip` plus `dist\SHA256SUMS.txt`.
+`dist\tlc-loads-windows-x64-0.3.1-unsigned.zip` plus `dist\SHA256SUMS.txt`.
 The build is unsigned; SmartScreen will warn. Verify hashes before running.
 CI equivalent: `.github/workflows/windows-portable-zip.yml` on a hosted
 `windows-latest` runner, triggered manually or by `windows-*` branches/tags.

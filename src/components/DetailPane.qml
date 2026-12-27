@@ -140,7 +140,7 @@ ColumnLayout {
             spacing: 4
             Text {
                 Layout.fillWidth: true
-                text: load ? (load.rate > 0 ? "$" + load.rate + " posted" : (load.rateNote || "Rate not shown")) : ""
+                text: load ? (load.rate > 0 ? "$" + load.rate + " posted" : (load.rateNote || "Rate not posted")) : ""
                 color: theme.accent
                 font.pixelSize: 24
                 font.bold: true
@@ -200,7 +200,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 visible: pane.truckMath.hasNet !== true
-                text: "Rate not shown or miles unavailable; no net estimate."
+                text: "Rate not posted or miles unavailable; no net estimate."
                 color: theme.muted
                 font.pixelSize: 11
                 textFormat: Text.PlainText
@@ -628,7 +628,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         text: [
                             modelData.load.rate > 0 ? "$" + modelData.load.rate + " posted"
-                                                    : (modelData.load.rateNote || "Rate not shown"),
+                                                    : (modelData.load.rateNote || "Rate not posted"),
                             modelData.load.pickup ? "Pickup " + modelData.load.pickup : "",
                             modelData.distanceMiles !== null && modelData.distanceMiles !== undefined
                                 ? "~" + modelData.distanceMiles + " mi deadhead (est.)"

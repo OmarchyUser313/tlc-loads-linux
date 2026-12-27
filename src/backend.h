@@ -34,6 +34,7 @@ class Backend final : public QObject {
     Q_PROPERTY(int blankLengthHidden READ blankLengthHidden NOTIFY filterStatsChanged)
     Q_PROPERTY(int blankWeightHidden READ blankWeightHidden NOTIFY filterStatsChanged)
     Q_PROPERTY(bool ratedOnly READ ratedOnly WRITE setRatedOnly NOTIFY ratedOnlyChanged)
+    Q_PROPERTY(bool unpricedOnly READ unpricedOnly WRITE setUnpricedOnly NOTIFY unpricedOnlyChanged)
     Q_PROPERTY(bool savedOnly READ savedOnly WRITE setSavedOnly NOTIFY savedOnlyChanged)
     Q_PROPERTY(QString sortMode READ sortMode WRITE setSortMode NOTIFY sortModeChanged)
     Q_PROPERTY(bool refreshing READ refreshing NOTIFY refreshingChanged)
@@ -47,6 +48,11 @@ class Backend final : public QObject {
     Q_PROPERTY(int reeferCount READ reeferCount NOTIFY countsChanged)
     Q_PROPERTY(int flatbedCount READ flatbedCount NOTIFY countsChanged)
     Q_PROPERTY(int hotshotCount READ hotshotCount NOTIFY countsChanged)
+    Q_PROPERTY(int stepDeckCount READ stepDeckCount NOTIFY countsChanged)
+    Q_PROPERTY(int straightTruckCount READ straightTruckCount NOTIFY countsChanged)
+    Q_PROPERTY(int cargoVanCount READ cargoVanCount NOTIFY countsChanged)
+    Q_PROPERTY(int sprinterVanCount READ sprinterVanCount NOTIFY countsChanged)
+    Q_PROPERTY(int unpricedCount READ unpricedCount NOTIFY countsChanged)
     Q_PROPERTY(int ratedCount READ ratedCount NOTIFY countsChanged)
     Q_PROPERTY(int savedCount READ savedCount NOTIFY savedChanged)
     Q_PROPERTY(QVariantList savedIds READ savedIds NOTIFY savedChanged)
@@ -74,7 +80,7 @@ class Backend final : public QObject {
     Q_PROPERTY(int costRevision READ costRevision NOTIFY costChanged)
 
 public:
-    static constexpr qint64 MaxResponseBytes = 2 * 1024 * 1024;
+    static constexpr qint64 MaxResponseBytes = 8 * 1024 * 1024;
     static constexpr int RouteCacheMax = 64;
     static constexpr qint64 RouteCacheTtlMs = 30LL * 60LL * 1000LL;
     explicit Backend(QObject *parent = nullptr);
@@ -94,6 +100,7 @@ public:
     int blankLengthHidden() const { return m_blankLengthHidden; }
     int blankWeightHidden() const { return m_blankWeightHidden; }
     bool ratedOnly() const { return m_ratedOnly; }
+    bool unpricedOnly() const { return m_unpricedOnly; }
     bool savedOnly() const { return m_savedOnly; }
     QString sortMode() const { return m_sortMode; }
     bool refreshing() const { return m_refreshing; }
@@ -107,6 +114,11 @@ public:
     int reeferCount() const;
     int flatbedCount() const;
     int hotshotCount() const;
+    int stepDeckCount() const;
+    int straightTruckCount() const;
+    int cargoVanCount() const;
+    int sprinterVanCount() const;
+    int unpricedCount() const;
     int ratedCount() const;
     int savedCount() const { return m_savedIds.size(); }
     QVariantList savedIds() const;
@@ -147,6 +159,7 @@ public:
     Q_INVOKABLE void setDestRadiusText(const QString &destRadiusText);
     Q_INVOKABLE void resetFilters();
     Q_INVOKABLE void setRatedOnly(bool ratedOnly);
+    Q_INVOKABLE void setUnpricedOnly(bool unpricedOnly);
     Q_INVOKABLE void setSavedOnly(bool savedOnly);
     Q_INVOKABLE void setSortMode(const QString &sortMode);
     Q_INVOKABLE bool isSaved(int id) const;
@@ -201,7 +214,8 @@ public:
                                       const QString &query,
                                       const QString &equipment,
                                       bool ratedOnly,
-                                      const QString &sortMode);
+                                      const QString &sortMode,
+                                      bool unpricedOnly = false);
     static QString normalizedEquipmentForTest(const QString &equipment);
     static QByteArray finishReplyForTest(QNetworkReply *reply,
                                          QHash<QNetworkReply *, QByteArray> &buffers,
@@ -226,6 +240,7 @@ signals:
     void destRadiusTextChanged();
     void filterStatsChanged();
     void ratedOnlyChanged();
+    void unpricedOnlyChanged();
     void savedOnlyChanged();
     void savedChanged();
     void sortModeChanged();
@@ -306,6 +321,7 @@ private:
     int m_blankWeightHidden = 0;
     QString m_sortMode = QStringLiteral("Newest");
     bool m_ratedOnly = false;
+    bool m_unpricedOnly = false;
     bool m_savedOnly = false;
     bool m_refreshing = false;
     bool m_offline = false;

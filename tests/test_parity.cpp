@@ -447,9 +447,9 @@ private slots:
         QCOMPARE(load.value(QStringLiteral("destLng")).toDouble(), -86.7);
     }
 
-    void backendRejectsOneThousandOnePosts() {
+    void backendRejectsFiveThousandOnePosts() {
         QJsonArray posts;
-        for (int i = 0; i < 1001; ++i) {
+        for (int i = 0; i < 5001; ++i) {
             QJsonObject post;
             post.insert(QStringLiteral("id"), i + 1);
             post.insert(QStringLiteral("origin"), QStringLiteral("A"));
@@ -754,7 +754,7 @@ private slots:
         QVERIFY(Backend::parseConfig(hostileConfig, factoring, express));
         QVERIFY(factoring.isEmpty());
         QVERIFY(!express);
-        QCOMPARE(Backend::MaxResponseBytes, qint64(2 * 1024 * 1024));
+        QCOMPARE(Backend::MaxResponseBytes, qint64(8 * 1024 * 1024));
         QCOMPARE(Backend::RouteCacheMax, 64);
         QCOMPARE(Backend::RouteCacheTtlMs, qint64(30 * 60 * 1000));
         QVERIFY(Backend::cacheFresh(1000, 1000 + Backend::RouteCacheTtlMs));
@@ -775,6 +775,41 @@ private slots:
         QCOMPARE(load.value(QStringLiteral("boosted")).toBool(), true);
         QCOMPARE(load.value(QStringLiteral("dot")).toString(), QStringLiteral("123"));
         QCOMPARE(load.value(QStringLiteral("brokerMc")).toString(), QStringLiteral("MC-8"));
+    }
+
+    void equipmentParityAndUnpricedFilter() {
+        QVariantMap stepDeck;
+        stepDeck.insert(QStringLiteral("equip"), QStringLiteral("Step Deck"));
+        QCOMPARE(LoadFilters::classifyLoadSize(stepDeck), QStringLiteral("TL"));
+        QVariantMap straightTruck;
+        straightTruck.insert(QStringLiteral("equip"), QStringLiteral("Straight Truck"));
+        QCOMPARE(LoadFilters::classifyLoadSize(straightTruck), QStringLiteral("LTL"));
+        QVariantMap cargoVan;
+        cargoVan.insert(QStringLiteral("equip"), QStringLiteral("Cargo Van"));
+        QCOMPARE(LoadFilters::classifyLoadSize(cargoVan), QStringLiteral("LTL"));
+        QVariantMap sprinterVan;
+        sprinterVan.insert(QStringLiteral("equip"), QStringLiteral("Sprinter Van"));
+        QCOMPARE(LoadFilters::classifyLoadSize(sprinterVan), QStringLiteral("LTL"));
+
+        QVariantList loads;
+        QVariantMap priced;
+        priced.insert(QStringLiteral("id"), 1);
+        priced.insert(QStringLiteral("equip"), QStringLiteral("Step Deck"));
+        priced.insert(QStringLiteral("rate"), 1200);
+        loads << priced;
+        QVariantMap unpriced;
+        unpriced.insert(QStringLiteral("id"), 2);
+        unpriced.insert(QStringLiteral("equip"), QStringLiteral("Straight Truck"));
+        unpriced.insert(QStringLiteral("rate"), 0);
+        loads << unpriced;
+        QVERIFY(LoadFilters::rated(priced));
+        QVERIFY(!LoadFilters::rated(unpriced));
+        QCOMPARE(Backend::filterAndSort(loads, QString(), QStringLiteral("Step Deck"), false, QStringLiteral("Newest")).size(), 1);
+        QCOMPARE(Backend::filterAndSort(loads, QString(), QStringLiteral("Straight Truck"), false, QStringLiteral("Newest")).size(), 1);
+        QCOMPARE(Backend::filterAndSort(loads, QString(), QStringLiteral("All"), true, QStringLiteral("Newest")).size(), 1);
+        QCOMPARE(Backend::filterAndSort(loads, QString(), QStringLiteral("All"), true, QStringLiteral("Newest")).first().toMap().value(QStringLiteral("id")).toInt(), 1);
+        QCOMPARE(Backend::filterAndSort(loads, QString(), QStringLiteral("All"), false, QStringLiteral("Newest"), true).size(), 1);
+        QCOMPARE(Backend::filterAndSort(loads, QString(), QStringLiteral("All"), false, QStringLiteral("Newest"), true).first().toMap().value(QStringLiteral("id")).toInt(), 2);
     }
 
     void nonRadiusParsersAndClassification() {

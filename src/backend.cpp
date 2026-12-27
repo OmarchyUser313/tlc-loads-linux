@@ -34,7 +34,7 @@
 
 namespace {
 constexpr int kMaxResponseBytes = Backend::MaxResponseBytes;
-constexpr int kMaxLoads = 1000;
+constexpr int kMaxLoads = 5000;
 constexpr int kMaxRouteCache = Backend::RouteCacheMax;
 constexpr qint64 kRouteCacheTtlMs = Backend::RouteCacheTtlMs;
 constexpr const char *kOsmAttributionUrl = "https://www.openstreetmap.org/copyright";
@@ -246,6 +246,54 @@ int Backend::hotshotCount() const {
         }
     }
     return count;
+}
+
+int Backend::stepDeckCount() const {
+    int count = 0;
+    for (const QVariant &item : m_all) {
+        if (LoadFilters::normalizeEquipment(item.toMap().value(QStringLiteral("equip")).toString())
+            == QLatin1String("step deck")) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+int Backend::straightTruckCount() const {
+    int count = 0;
+    for (const QVariant &item : m_all) {
+        if (LoadFilters::normalizeEquipment(item.toMap().value(QStringLiteral("equip")).toString())
+            == QLatin1String("straight truck")) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+int Backend::cargoVanCount() const {
+    int count = 0;
+    for (const QVariant &item : m_all) {
+        if (LoadFilters::normalizeEquipment(item.toMap().value(QStringLiteral("equip")).toString())
+            == QLatin1String("cargo van")) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+int Backend::sprinterVanCount() const {
+    int count = 0;
+    for (const QVariant &item : m_all) {
+        if (LoadFilters::normalizeEquipment(item.toMap().value(QStringLiteral("equip")).toString())
+            == QLatin1String("sprinter van")) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+int Backend::unpricedCount() const {
+    return m_all.size() - ratedCount();
 }
 
 int Backend::ratedCount() const {
@@ -614,7 +662,7 @@ void Backend::requestRoute(int id) {
 
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.0"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.1"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -700,7 +748,7 @@ void Backend::requestRates(int id) {
 
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.0"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.1"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -938,11 +986,13 @@ QVariantList Backend::filterAndSort(const QVariantList &loads,
                                     const QString &query,
                                     const QString &equipment,
                                     bool ratedOnly,
-                                    const QString &sortMode) {
+                                    const QString &sortMode,
+                                    bool unpricedOnly) {
     LoadFilters::Options options;
     options.query = query;
     options.equipment = equipment;
     options.ratedOnly = ratedOnly;
+    options.unpricedOnly = unpricedOnly;
     options.sort = sortMode;
     options.today = LoadFilters::todayNy();
     return LoadFilters::filterAndSort(loads, options).loads;
@@ -972,6 +1022,7 @@ void Backend::applyFilters() {
     options.pickupWindow = m_pickupWindow;
     options.sort = m_sortMode;
     options.ratedOnly = m_ratedOnly;
+    options.unpricedOnly = m_unpricedOnly;
     bool maxLengthOk = false;
     options.maxLengthFt = m_maxLengthText.toInt(&maxLengthOk);
     if (!maxLengthOk) options.maxLengthFt = LoadFilters::DefaultMaxLengthFt;
@@ -1090,6 +1141,7 @@ void Backend::resetFilters() {
     m_destText.clear();
     m_destRadiusText.clear();
     m_ratedOnly = false;
+    m_unpricedOnly = false;
     m_savedOnly = false;
     m_sortMode = QStringLiteral("Newest");
     emit queryChanged();
@@ -1104,6 +1156,7 @@ void Backend::resetFilters() {
     emit destTextChanged();
     emit destRadiusTextChanged();
     emit ratedOnlyChanged();
+    emit unpricedOnlyChanged();
     emit savedOnlyChanged();
     emit sortModeChanged();
     applyFilters();
@@ -1112,7 +1165,22 @@ void Backend::resetFilters() {
 void Backend::setRatedOnly(bool ratedOnly) {
     if (m_ratedOnly == ratedOnly) return;
     m_ratedOnly = ratedOnly;
+    if (m_ratedOnly && m_unpricedOnly) {
+        m_unpricedOnly = false;
+        emit unpricedOnlyChanged();
+    }
     emit ratedOnlyChanged();
+    applyFilters();
+}
+
+void Backend::setUnpricedOnly(bool unpricedOnly) {
+    if (m_unpricedOnly == unpricedOnly) return;
+    m_unpricedOnly = unpricedOnly;
+    if (m_unpricedOnly && m_ratedOnly) {
+        m_ratedOnly = false;
+        emit ratedOnlyChanged();
+    }
+    emit unpricedOnlyChanged();
     applyFilters();
 }
 
@@ -1291,7 +1359,7 @@ void Backend::refresh() {
     m_refreshing = true;
     emit refreshingChanged();
 
-    const QUrl postsUrl = serverEndpoint(QStringLiteral("/api/posts"));
+    const QUrl postsUrl = serverEndpoint(QStringLiteral("/api/posts?limit=5000"));
     if (postsUrl.isEmpty()) {
         m_refreshing = false;
         emit refreshingChanged();
@@ -1300,7 +1368,7 @@ void Backend::refresh() {
     }
     QNetworkRequest request(postsUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.0"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.1"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -1337,7 +1405,7 @@ void Backend::fetchConfig() {
     }
     QNetworkRequest request(configUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.0"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.3.1"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(10000);
     QNetworkReply *reply = m_network.get(request);

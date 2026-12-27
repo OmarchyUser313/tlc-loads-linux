@@ -172,9 +172,9 @@ QString classifyLoadSize(const QVariantMap &load)
         QStringLiteral("\\b(ltl|partial|less\\s+than\\s+(?:a\\s+)?truckload)\\b"));
     static const QRegularExpression tlWords(
         QStringLiteral("\\b(ftl|full\\s+truckload|full\\s+load|truckload|tl)\\b"));
-    static const QRegularExpression ltlEquip(QStringLiteral("\\b(box truck|hotshot)\\b"));
+    static const QRegularExpression ltlEquip(QStringLiteral("\\b(box truck|hotshot|cargo van|sprinter van|straight truck)\\b"));
     static const QRegularExpression tlEquip(
-        QStringLiteral("\\b(dry van|reefer|flatbed|power only)\\b"));
+        QStringLiteral("\\b(dry van|reefer|flatbed|power only|step deck)\\b"));
 
     const QString text = loadSizeText(load);
     if (ltlWords.match(text).hasMatch()) return QStringLiteral("LTL");
@@ -384,6 +384,7 @@ Result filterAndSort(const QVariantList &loads, const Options &options)
             continue;
         }
         if (options.ratedOnly && !rated(load)) continue;
+        if (options.unpricedOnly && rated(load)) continue;
         if (wantedSize != QLatin1String("all") && !wantedSize.isEmpty()
             && lower(classifyLoadSize(load)) != wantedSize) {
             continue;
