@@ -190,6 +190,8 @@ public:
     static QString validatedEmailUri(const QVariantMap &load);
     Q_INVOKABLE void copyLoadSummary(int id);
     Q_INVOKABLE void requestRoute(int id);
+    Q_INVOKABLE bool routeEligible(int id) const;
+    Q_INVOKABLE QString routeEligibilityNote(int id) const;
     Q_INVOKABLE QVariantMap projectMapPoint(double lat, double lon) const;
     Q_INVOKABLE QVariantMap mapPointForPlace(const QString &place) const;
     Q_INVOKABLE QString stateAt(double x, double y) const;
@@ -223,9 +225,13 @@ public:
                                       const QString &sortMode,
                                       bool unpricedOnly = false);
     static QString normalizedEquipmentForTest(const QString &equipment);
+    static QString ratesRequestEquipment(const QString &equipment);
+    static bool ratesShouldFallbackToAll(const QString &equipment, int httpStatus, bool isFallback);
     static QByteArray finishReplyForTest(QNetworkReply *reply,
                                          QHash<QNetworkReply *, QByteArray> &buffers,
                                          qint64 maxBytes = MaxResponseBytes);
+    void sendRatesRequest(int id, const QVariantMap &load, const QString &key,
+                          const QString &equipment, bool isFallback);
     static void forgetReplyForTest(QNetworkReply *reply,
                                    QHash<QNetworkReply *, QByteArray> &buffers,
                                    QNetworkReply *&routeReply,

@@ -1,6 +1,6 @@
 TLC LOADS — WINDOWS PORTABLE ZIP (UNSIGNED)
 
-Version: 0.4.0
+Version: 0.4.1
 Build: unsigned x64 portable zip
 This is an internal test build. It is not code-signed. Do not distribute it
 publicly. No download page or public link exists.
@@ -15,7 +15,7 @@ WHAT IS IN THE ZIP
 
 VERIFY BEFORE RUNNING
   1. Verify the zip hash from the separate message that delivered the zip:
-       Get-FileHash .\tlc-loads-windows-x64-0.4.0-unsigned.zip -Algorithm SHA256
+       Get-FileHash .\tlc-loads-windows-x64-0.4.1-unsigned.zip -Algorithm SHA256
      It must match the hash in that message.
   2. Extract the zip to a new folder.
   3. Verify the executable against the accompanying manifest:

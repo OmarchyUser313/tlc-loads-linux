@@ -103,7 +103,7 @@ def main() -> int:
     # N-88-1: a trailing-separator OutDir must normalize to the same parent as
     # the generated zip path, not be falsely rejected by the parent check.
     out_dir = normalize_or_reject("dist\\")
-    zip_path = ntpath.join(out_dir, "tlc-loads-windows-x64-0.4.0-unsigned.zip")
+    zip_path = ntpath.join(out_dir, "tlc-loads-windows-x64-0.4.1-unsigned.zip")
     assert ntpath.dirname(zip_path).lower() == out_dir.lower()
 
     print(f"WIN_PATH_GUARD_OK cases={len(cases)} accepted={len(accepted)}")

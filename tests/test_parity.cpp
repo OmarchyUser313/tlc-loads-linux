@@ -549,6 +549,84 @@ private slots:
         QCOMPARE(Route::profileText(result), QStringLiteral("26 ft box"));
     }
 
+    void routeGateSupportsAllTenEquipmentAndHonestFallback() {
+        const QStringList expected{
+            QStringLiteral("Box Truck"), QStringLiteral("Power Only"),
+            QStringLiteral("Dry Van"), QStringLiteral("Reefer"),
+            QStringLiteral("Flatbed"), QStringLiteral("Step Deck"),
+            QStringLiteral("Hotshot"), QStringLiteral("Straight Truck"),
+            QStringLiteral("Cargo Van"), QStringLiteral("Sprinter Van"),
+        };
+        QCOMPARE(Route::supportedEquipment(), expected);
+        for (const QString &equipment : expected) {
+            QVERIFY2(Route::isSupportedEquipment(equipment), qPrintable(equipment));
+            QCOMPARE(Route::canonicalEquipment(equipment.toLower()), equipment);
+            QVERIFY2(Route::routeEligibilityNote(QStringLiteral("Detroit, MI"),
+                                                 QStringLiteral("Jacksonville, FL"),
+                                                 equipment).isEmpty(),
+                     qPrintable(equipment));
+        }
+        QCOMPARE(Route::canonicalEquipment(QStringLiteral("Power_Only")),
+                 QStringLiteral("Power Only"));
+        QCOMPARE(Route::canonicalEquipment(QStringLiteral("sprinter-van")),
+                 QStringLiteral("Sprinter Van"));
+        QVERIFY(!Route::isSupportedEquipment(QString()));
+        QVERIFY(!Route::isSupportedEquipment(QStringLiteral("Unknown")));
+        QVERIFY(Route::routeEligibilityNote(QStringLiteral("Detroit, MI"),
+                                             QStringLiteral("Jacksonville, FL"),
+                                             QStringLiteral("Unknown"))
+                    .contains(QStringLiteral("not available for this load's equipment")));
+        QVERIFY(Route::routeEligibilityNote(QString(),
+                                             QStringLiteral("Jacksonville, FL"),
+                                             QStringLiteral("Hotshot"))
+                    .contains(QStringLiteral("origin and destination")));
+        QVERIFY(Route::routeEligibilityNote(QStringLiteral("Detroit, MI"),
+                                             QString(),
+                                             QStringLiteral("Dry Van"))
+                    .contains(QStringLiteral("origin and destination")));
+    }
+
+    void routeGateStaleCopyAbsentAndV2FallbackFields() {
+        const QString backendPath = QFINDTESTDATA("../src/backend.cpp");
+        const QString detailPath = QFINDTESTDATA("../src/components/DetailPane.qml");
+        QVERIFY2(!backendPath.isEmpty(), "backend.cpp source path");
+        QVERIFY2(!detailPath.isEmpty(), "DetailPane.qml source path");
+        QFile backendFile(backendPath);
+        QVERIFY(backendFile.open(QIODevice::ReadOnly));
+        const QByteArray backendBytes = backendFile.readAll();
+        const QByteArray staleGateA = QByteArrayLiteral("Box Truck and ") + QByteArrayLiteral("Power Only");
+        const QByteArray staleGateB = QByteArrayLiteral("Route estimate is ") + QByteArrayLiteral("available for");
+        QVERIFY(!backendBytes.contains(staleGateA));
+        QVERIFY(!backendBytes.contains(staleGateB));
+        QFile detailFile(detailPath);
+        QVERIFY(detailFile.open(QIODevice::ReadOnly));
+        const QByteArray detailBytes = detailFile.readAll();
+        QVERIFY(!detailBytes.contains(staleGateA));
+        QVERIFY(detailBytes.contains("pane.routeEligible"));
+        QVERIFY(detailBytes.contains("pane.routeEligibilityNote"));
+
+        const QByteArray v2 = R"JSON({
+          "ok": true, "mode": "fallback", "origin": "Detroit, MI", "dest": "Jacksonville, FL",
+          "equipment": "Dry Van", "miles": null, "minutes": 600, "hasTolls": false,
+          "pointsXY": [], "originApprox": false, "destApprox": true,
+          "profileUsed": {"equipment": "Dry Van", "lengthFt": 70, "heightFt": 13.5,
+                          "widthFt": 8.5, "weightLb": 80000},
+          "attribution": "Route data © OpenStreetMap contributors (ODbL)",
+          "disclaimer": "Estimate only.", "odbl": true
+        })JSON";
+        Route::Result result;
+        QString error;
+        QVERIFY2(Route::parseRoute(v2, result, error), qPrintable(error));
+        QCOMPARE(result.mode, QStringLiteral("fallback_estimate"));
+        QCOMPARE(result.driveMinutes, 600);
+        QVERIFY(!result.hasMiles);
+        QVERIFY(result.destApprox);
+        QCOMPARE(result.truckProfile.value(QStringLiteral("description")).toString(),
+                 QStringLiteral("Dry Van"));
+        QCOMPARE(Route::modeText(result),
+                 QStringLiteral("Fallback estimate — not a routed truck distance."));
+    }
+
     void routeTollCopyNeverContainsDollars() {
         const QByteArray tollJson = R"({"ok":true,"mode":"cache","hasTolls":true,"tollMiles":36.24})";
         const QByteArray unknownJson = R"({"ok":true,"hasTolls":true,"tollMiles":0})";
@@ -680,6 +758,21 @@ private slots:
         Route::Rates malformedTrend;
         QVERIFY(Route::parseRates(malformedTrendJson, malformedTrend, error));
         QVERIFY(malformedTrend.trend.isEmpty());
+    }
+
+    void ratesEquipmentNormalizationAndLegacyFallbackGuard() {
+        QCOMPARE(Backend::ratesRequestEquipment(QStringLiteral("Dry Van")), QStringLiteral("Dry Van"));
+        QCOMPARE(Backend::ratesRequestEquipment(QStringLiteral("  Reefer  ")), QStringLiteral("Reefer"));
+        QCOMPARE(Backend::ratesRequestEquipment(QStringLiteral("   ")), QStringLiteral("All"));
+        QCOMPARE(Backend::ratesRequestEquipment(QString()), QStringLiteral("All"));
+        QVERIFY(Backend::ratesShouldFallbackToAll(QStringLiteral("Dry Van"), 400, false));
+        QVERIFY(Backend::ratesShouldFallbackToAll(QStringLiteral("Step Deck"), 400, false));
+        QVERIFY(!Backend::ratesShouldFallbackToAll(QStringLiteral("Box Truck"), 400, false));
+        QVERIFY(!Backend::ratesShouldFallbackToAll(QStringLiteral("Power Only"), 400, false));
+        QVERIFY(!Backend::ratesShouldFallbackToAll(QStringLiteral("All"), 400, false));
+        QVERIFY(!Backend::ratesShouldFallbackToAll(QStringLiteral("Dry Van"), 400, true));
+        QVERIFY(!Backend::ratesShouldFallbackToAll(QStringLiteral("Dry Van"), 200, false));
+        QVERIFY(!Backend::ratesShouldFallbackToAll(QStringLiteral("Dry Van"), 500, false));
     }
 
     void saferLookupPrecedenceFallbackAndHostAllowlist() {

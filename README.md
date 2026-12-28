@@ -4,7 +4,9 @@ Native Qt Quick 6 desktop client for the public TLC Loads board. One CMake
 project builds Linux and Windows from the same QML/GEO/code; only storage and
 theme adapters differ by platform.
 
-Version 0.4.0 adds Post a Load and Request dispatch. Writes use the native
+Version 0.4.1 fixes Rate Check observed-rates equipment handling across the board
+(all board equipment values) with a safe fallback for older rate endpoints.
+Version 0.4.0 added Post a Load and Request dispatch. Writes use the native
 `QNetworkAccessManager` with no embedded browser engine, no cookies, and no
 auth tokens. The one-time Turnstile challenge runs through a loopback-only
 `QTcpServer` on `127.0.0.1` at `/turnstile` and opens `challengeUrl` in the
@@ -111,7 +113,7 @@ On a Windows host with Qt 6.5+ MSVC 2022 x64, CMake 3.21+, and PowerShell:
 
 This configures/builds Release, runs CTest, runs `windeployqt --release --qmldir
 src --compiler-runtime`, requires `tls\qschannelbackend.dll`, and produces
-`dist\tlc-loads-windows-x64-0.4.0-unsigned.zip` plus `dist\SHA256SUMS.txt`.
+`dist\tlc-loads-windows-x64-0.4.1-unsigned.zip` plus `dist\SHA256SUMS.txt`.
 The build is unsigned; SmartScreen will warn. Verify hashes before running.
 CI equivalent: `.github/workflows/windows-portable-zip.yml` on a hosted
 `windows-latest` runner, triggered manually or by `windows-*` branches/tags.

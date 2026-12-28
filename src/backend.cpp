@@ -616,6 +616,22 @@ void Backend::setRatesResult(const QVariantMap &result) {
     emit ratesResultChanged();
 }
 
+bool Backend::routeEligible(int id) const {
+    const QVariantMap load = loadById(id);
+    if (load.isEmpty()) return false;
+    return Route::routeEligibilityNote(load.value(QStringLiteral("origin")).toString(),
+                                       load.value(QStringLiteral("dest")).toString(),
+                                       load.value(QStringLiteral("equip")).toString()).isEmpty();
+}
+
+QString Backend::routeEligibilityNote(int id) const {
+    const QVariantMap load = loadById(id);
+    if (load.isEmpty()) return QStringLiteral("Select a load first.");
+    return Route::routeEligibilityNote(load.value(QStringLiteral("origin")).toString(),
+                                       load.value(QStringLiteral("dest")).toString(),
+                                       load.value(QStringLiteral("equip")).toString());
+}
+
 void Backend::requestRoute(int id) {
     const QVariantMap load = loadById(id);
     if (load.isEmpty()) {
@@ -623,10 +639,13 @@ void Backend::requestRoute(int id) {
         emit routeErrorChanged();
         return;
     }
-    const QString equipment = load.value(QStringLiteral("equip")).toString();
-    if (equipment != QLatin1String("Box Truck")
-        && equipment != QLatin1String("Power Only")) {
-        m_routeError = QStringLiteral("Route estimate is available for Box Truck and Power Only loads.");
+    const QString origin = load.value(QStringLiteral("origin")).toString().trimmed();
+    const QString dest = load.value(QStringLiteral("dest")).toString().trimmed();
+    const QString equipment = Route::canonicalEquipment(
+        load.value(QStringLiteral("equip")).toString());
+    const QString eligibility = Route::routeEligibilityNote(origin, dest, equipment);
+    if (!eligibility.isEmpty()) {
+        m_routeError = eligibility;
         emit routeErrorChanged();
         return;
     }
@@ -655,16 +674,14 @@ void Backend::requestRoute(int id) {
         return;
     }
     QUrlQuery query;
-    query.addQueryItem(QStringLiteral("origin"),
-                       load.value(QStringLiteral("origin")).toString());
-    query.addQueryItem(QStringLiteral("dest"),
-                       load.value(QStringLiteral("dest")).toString());
+    query.addQueryItem(QStringLiteral("origin"), origin);
+    query.addQueryItem(QStringLiteral("dest"), dest);
     query.addQueryItem(QStringLiteral("equipment"), equipment);
     url.setQuery(query);
 
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.0"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.1"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -709,6 +726,18 @@ void Backend::requestRoute(int id) {
     });
 }
 
+QString Backend::ratesRequestEquipment(const QString &equipment) {
+    const QString trimmed = equipment.trimmed();
+    return trimmed.isEmpty() ? QStringLiteral("All") : trimmed;
+}
+
+bool Backend::ratesShouldFallbackToAll(const QString &equipment, int httpStatus, bool isFallback) {
+    if (isFallback || httpStatus != 400) return false;
+    const QString e = ratesRequestEquipment(equipment);
+    return e != QLatin1String("All") && e != QLatin1String("Box Truck")
+        && e != QLatin1String("Power Only");
+}
+
 void Backend::requestRates(int id) {
     const QVariantMap load = loadById(id);
     if (load.isEmpty()) {
@@ -716,7 +745,6 @@ void Backend::requestRates(int id) {
         emit ratesErrorChanged();
         return;
     }
-    const QString equipment = load.value(QStringLiteral("equip")).toString();
     const QString key = routeKey(load);
     const QVariantMap cached = cachedRates(key);
     if (!cached.isEmpty()) {
@@ -732,6 +760,12 @@ void Backend::requestRates(int id) {
     emit ratesLoadingChanged();
     emit ratesErrorChanged();
 
+    const QString equipment = ratesRequestEquipment(load.value(QStringLiteral("equip")).toString());
+    sendRatesRequest(id, load, key, equipment, false);
+}
+
+void Backend::sendRatesRequest(int id, const QVariantMap &load, const QString &key,
+                               const QString &equipment, bool isFallback) {
     QUrl url = serverEndpoint(QStringLiteral("/api/rates"));
     if (url.isEmpty()) {
         m_ratesLoading = false;
@@ -750,12 +784,13 @@ void Backend::requestRates(int id) {
 
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.0"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.1"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
     m_ratesReply = reply;
     reply->setProperty("tlcTooLarge", false);
+    reply->setProperty("tlcRatesFallback", isFallback);
     connect(reply, &QObject::destroyed, this, [this, reply]() {
         forgetReplyForTest(reply, m_replyBuffers, m_routeReply, m_ratesReply);
     });
@@ -765,8 +800,18 @@ void Backend::requestRates(int id) {
             reply->abort();
         }
     });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, key, id]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, key, id, load, equipment, isFallback]() {
         const QByteArray bytes = finishReply(reply);
+        const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        // Brief 333: older deployments accept only All/Box Truck/Power Only.
+        // A non-legacy board equipment value gets one clean fallback to All so
+        // Rate Check never shows the generic unavailable error.
+        if (ratesShouldFallbackToAll(equipment, httpStatus, isFallback)) {
+            if (m_ratesReply == reply) m_ratesReply = nullptr;
+            reply->deleteLater();
+            sendRatesRequest(id, load, key, QStringLiteral("All"), true);
+            return;
+        }
         m_ratesLoading = false;
         emit ratesLoadingChanged();
         if (reply->property("tlcTooLarge").toBool()
@@ -1370,7 +1415,7 @@ void Backend::refresh() {
     }
     QNetworkRequest request(postsUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.0"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.1"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(15000);
     QNetworkReply *reply = m_network.get(request);
@@ -1410,7 +1455,7 @@ void Backend::fetchConfig() {
     }
     QNetworkRequest request(configUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.0"));
+                      QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) TLC-Loads-Linux/0.4.1"));
     request.setRawHeader("Accept", "application/json");
     request.setTransferTimeout(10000);
     QNetworkReply *reply = m_network.get(request);

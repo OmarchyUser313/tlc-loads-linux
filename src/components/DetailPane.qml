@@ -26,6 +26,8 @@ ColumnLayout {
         && backend.routeResult.loadId === load.id ? backend.routeResult : ({})
     readonly property var activeRates: load && backend.ratesResult
         && backend.ratesResult.loadId === load.id ? backend.ratesResult : ({})
+    readonly property bool routeEligible: !!load && backend.routeEligible(load.id)
+    readonly property string routeEligibilityNote: !!load ? backend.routeEligibilityNote(load.id) : ""
     readonly property var routePoints: finiteRoutePoints(activeRoute.pointsXY)
     readonly property int routePointCount: routePoints.length
 
@@ -239,8 +241,17 @@ ColumnLayout {
             }
             Button {
                 text: backend.routeLoading ? "Loading route…" : "Get route estimate"
-                enabled: !!load && !backend.routeLoading
-                onClicked: if (pane.load) backend.requestRoute(pane.load.id)
+                enabled: pane.routeEligible && !backend.routeLoading
+                onClicked: if (pane.load && pane.routeEligible) backend.requestRoute(pane.load.id)
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: !!load && pane.routeEligibilityNote !== ""
+                text: pane.routeEligibilityNote
+                color: theme.muted
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
             }
             Text {
                 Layout.fillWidth: true

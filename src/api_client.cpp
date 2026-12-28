@@ -14,7 +14,7 @@
 #include <cmath>
 
 namespace {
-constexpr const char *kUserAgent = "TLC-Loads-Desktop/0.4.0";
+constexpr const char *kUserAgent = "TLC-Loads-Desktop/0.4.1";
 
 QString normalizedKey(const QString &key)
 {

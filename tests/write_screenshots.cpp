@@ -146,7 +146,7 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("Trackwell"));
     QCoreApplication::setApplicationName(QStringLiteral("tlc-loads-write-screenshots"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.4.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.4.1"));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 
     const QString outputDir = argc > 1 ? QString::fromLocal8Bit(argv[1])

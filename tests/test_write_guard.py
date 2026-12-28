@@ -28,8 +28,8 @@ def main() -> int:
         failures.append("api_client.cpp inserts a forbidden financial payload key")
     if re.search(r'https?://(?!127\.0\.0\.1)', api):
         failures.append("api_client.cpp must not contain external URLs")
-    if "TLC-Loads-Desktop/0.4.0" not in api:
-        failures.append("api_client.cpp User-Agent must be TLC-Loads-Desktop/0.4.0")
+    if "TLC-Loads-Desktop/0.4.1" not in api:
+        failures.append("api_client.cpp User-Agent must be TLC-Loads-Desktop/0.4.1")
     # Challenge server localhost-only + /turnstile + validation + timeout.
     if "QHostAddress::LocalHost" not in challenge or "QHostAddress::Any" in challenge or "QHostAddress::AnyIPv4" in challenge:
         failures.append("challenge_server.cpp must bind LocalHost only")
@@ -44,13 +44,13 @@ def main() -> int:
         failures.append("Qt WebEngine must not be used")
     # Version bump.
     cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-    if "project(TlcLoads VERSION 0.4.0" not in cmake:
-        failures.append("CMake version must be 0.4.0")
-    if '"0.4.0"' not in (SRC / "main.cpp").read_text(encoding="utf-8"):
-        failures.append("main.cpp version must be 0.4.0")
+    if "project(TlcLoads VERSION 0.4.1" not in cmake:
+        failures.append("CMake version must be 0.4.1")
+    if '"0.4.1"' not in (SRC / "main.cpp").read_text(encoding="utf-8"):
+        failures.append("main.cpp version must be 0.4.1")
     rc = (ROOT / "packaging/windows/tlc-loads.rc").read_text(encoding="utf-8")
-    if "FILEVERSION 0,4,0,0" not in rc or "0.4.0" not in rc:
-        failures.append("tlc-loads.rc must be 0.4.0 numeric+string")
+    if "FILEVERSION 0,4,1,0" not in rc or "0.4.1" not in rc:
+        failures.append("tlc-loads.rc must be 0.4.1 numeric+string")
     # Workflow stays untouched.
     workflow = ROOT / ".github/workflows/windows-portable-zip.yml"
     import hashlib
@@ -77,7 +77,7 @@ def main() -> int:
         for f in failures:
             print(f"WRITE_GUARD_FAIL {f}", file=sys.stderr)
         return 1
-    print(f"WRITE_GUARD_OK endpoints={len(paths)} forbidden_copy_hits=0 version=0.4.0 workflow_pinned=true")
+    print(f"WRITE_GUARD_OK endpoints={len(paths)} forbidden_copy_hits=0 version=0.4.1 workflow_pinned=true")
     return 0
 
 if __name__ == "__main__":

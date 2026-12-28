@@ -318,7 +318,7 @@ private slots:
             const auto req = mock.lastRequest();
             QCOMPARE(req.method, QByteArray("POST"));
             QCOMPARE(req.path, QByteArray("/api/posts"));
-            QCOMPARE(req.headers.value("user-agent"), QByteArray("TLC-Loads-Desktop/0.4.0"));
+            QCOMPARE(req.headers.value("user-agent"), QByteArray("TLC-Loads-Desktop/0.4.1"));
             QVERIFY(req.headers.value("content-type").contains("application/json"));
             const QJsonDocument body = QJsonDocument::fromJson(req.body);
             QVERIFY(body.isObject());
@@ -409,7 +409,7 @@ private slots:
             const auto req = mock.lastRequest();
             QCOMPARE(req.method, QByteArray("POST"));
             QCOMPARE(req.path, QByteArray("/api/dispatch-requests"));
-            QCOMPARE(req.headers.value("user-agent"), QByteArray("TLC-Loads-Desktop/0.4.0"));
+            QCOMPARE(req.headers.value("user-agent"), QByteArray("TLC-Loads-Desktop/0.4.1"));
             const QJsonObject obj = QJsonDocument::fromJson(req.body).object();
             QCOMPARE(obj.value(QStringLiteral("load_id")).toInt(), 1001);
             QCOMPARE(obj.value(QStringLiteral("carrier_name")).toString(), QStringLiteral("Great Lakes Carriers"));

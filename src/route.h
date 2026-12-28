@@ -62,6 +62,15 @@ struct Rates {
     QString scope;
 };
 
+/** The 10 canonical equipment planning profiles supported by /api/route. */
+QStringList supportedEquipment();
+/** Canonical route equipment name for a load's equipment, or empty if unknown/blank. */
+QString canonicalEquipment(const QString &equipment);
+bool isSupportedEquipment(const QString &equipment);
+/** Empty when a route estimate can be requested; otherwise honest, plain-text reason. */
+QString routeEligibilityNote(const QString &origin, const QString &dest,
+                             const QString &equipment);
+
 bool parseRoute(const QByteArray &json, Result &out, QString &error);
 bool parseRates(const QByteArray &json, Rates &out, QString &error);
 QVariantMap routeVariant(const Result &result);

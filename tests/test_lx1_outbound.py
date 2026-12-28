@@ -50,7 +50,7 @@ def main() -> int:
         failures.append("api_client.cpp must never send terms=btc")
     if re.search(r'payload\.insert\([^\n]*(card|cvv|cvc|bank|routing|account|iban|swift|ssn|ein|tax|w9|ach|escrow|payment|wallet|invoice)', api, re.I):
         failures.append("api_client.cpp inserts a forbidden financial payload key")
-    for required in ("TLC-Loads-Desktop/0.4.0", "x-request-token", "configReadyForWrite",
+    for required in ("TLC-Loads-Desktop/0.4.1", "x-request-token", "configReadyForWrite",
                      "Human check unavailable. Try again later.", "Human check failed. Try again."):
         if required not in api:
             failures.append(f"api_client.cpp missing required guard/copy: {required}")

@@ -47,6 +47,48 @@ QVariantList boundedPoints(const QVariantList &finite) {
 
 namespace Route {
 
+QStringList supportedEquipment() {
+    return {
+        QStringLiteral("Box Truck"),
+        QStringLiteral("Power Only"),
+        QStringLiteral("Dry Van"),
+        QStringLiteral("Reefer"),
+        QStringLiteral("Flatbed"),
+        QStringLiteral("Step Deck"),
+        QStringLiteral("Hotshot"),
+        QStringLiteral("Straight Truck"),
+        QStringLiteral("Cargo Van"),
+        QStringLiteral("Sprinter Van"),
+    };
+}
+
+QString canonicalEquipment(const QString &equipment) {
+    QString normalized = equipment.trimmed().toLower();
+    normalized.replace(QLatin1Char('_'), QLatin1Char(' '));
+    normalized.replace(QLatin1Char('-'), QLatin1Char(' '));
+    normalized = normalized.simplified();
+    if (normalized.isEmpty()) return {};
+    for (const QString &name : supportedEquipment()) {
+        if (name.toLower() == normalized) return name;
+    }
+    return {};
+}
+
+bool isSupportedEquipment(const QString &equipment) {
+    return !canonicalEquipment(equipment).isEmpty();
+}
+
+QString routeEligibilityNote(const QString &origin, const QString &dest,
+                             const QString &equipment) {
+    if (!isSupportedEquipment(equipment)) {
+        return QStringLiteral("Route estimate is not available for this load's equipment.");
+    }
+    if (origin.trimmed().isEmpty() || dest.trimmed().isEmpty()) {
+        return QStringLiteral("Route estimate needs both origin and destination.");
+    }
+    return {};
+}
+
 bool parseRoute(const QByteArray &json, Result &out, QString &error) {
     QJsonParseError parseError{};
     const QJsonDocument document = QJsonDocument::fromJson(json, &parseError);
@@ -63,11 +105,16 @@ bool parseRoute(const QByteArray &json, Result &out, QString &error) {
         return false;
     }
     result.mode = text(object, "mode");
+    // Accept the short "fallback" alias while keeping the API's canonical mode.
+    if (result.mode == QLatin1String("fallback")) {
+        result.mode = QStringLiteral("fallback_estimate");
+    }
     result.origin = text(object, "origin");
     result.dest = text(object, "dest");
     result.equipment = text(object, "equipment");
     result.hasMiles = finiteNumber(object.value(QStringLiteral("miles")), result.miles);
-    const QJsonValue drive = object.value(QStringLiteral("driveMinutes"));
+    QJsonValue drive = object.value(QStringLiteral("driveMinutes"));
+    if (!drive.isDouble()) drive = object.value(QStringLiteral("minutes"));
     if (drive.isDouble()) {
         const double minutes = drive.toDouble();
         if (std::isfinite(minutes) && minutes >= 0.0) {
@@ -93,12 +140,27 @@ bool parseRoute(const QByteArray &json, Result &out, QString &error) {
     }
     result.pointsXY = finitePoints(parsedPoints);
 
-    const QJsonObject profile = object.value(QStringLiteral("truckProfile")).toObject();
+    QJsonObject profile = object.value(QStringLiteral("truckProfile")).toObject();
+    const QJsonObject profileUsed = object.value(QStringLiteral("profileUsed")).toObject();
+    if (profile.isEmpty() && !profileUsed.isEmpty()) {
+        profile = QJsonObject();
+        profile.insert(QStringLiteral("label"), profileUsed.value(QStringLiteral("equipment")));
+        for (const char *key : {"lengthFt", "heightFt", "widthFt", "weightLb"}) {
+            if (profileUsed.contains(QLatin1String(key))) {
+                profile.insert(QLatin1String(key), profileUsed.value(QLatin1String(key)));
+            }
+        }
+    }
     if (!profile.isEmpty()) {
         QVariantMap truck;
         for (const char *key : {"label", "description"}) {
             const QString value = profile.value(QLatin1String(key)).toString();
             if (!value.isEmpty()) truck.insert(QString::fromLatin1(key), value);
+        }
+        if (!truck.contains(QStringLiteral("description"))
+            && truck.contains(QStringLiteral("label"))) {
+            truck.insert(QStringLiteral("description"),
+                         truck.value(QStringLiteral("label")).toString());
         }
         for (const char *key : {"lengthFt", "heightFt", "widthFt", "weightLb"}) {
             double number = 0.0;
